@@ -215,3 +215,4 @@ def radar_plot(subsets,factory_names,factories,df,file_name):
     axs.flat[2].legend(['Mean', '10th percentile','Lower Quartile','Median','Upper Quartile', '90th percentile'],loc=(0.9, .95),
                             labelspacing=0.1, fontsize='small')
     fig.savefig(file_name, dpi=300, bbox_inches="tight", pad_inches=0.3)
+    plt.close("all")
