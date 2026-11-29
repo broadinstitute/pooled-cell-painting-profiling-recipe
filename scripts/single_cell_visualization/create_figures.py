@@ -239,23 +239,29 @@ def process_figures(
                         df = df.sample(n=2000)
                         print("Filtered to 2000 cells to run more quickly")
 
-                    if df.shape[0] > 0:
-                        (
-                            df,
-                            cp_features_analysis,
-                        ) = extract_single_cell_samples.extract_single_cell_samples(
-                            df,
-                            n_cells,
-                            cell_selection_method,
-                            platefilter=[plate],
-                        )
-                        print(
-                            f"Filtered to {len(df)} cells using {cell_selection_method} selection method."
-                        )
 
-                        if df.shape [0] == 0:
-                            print(f"No cells for {gene} passed clustering, something may be wrong")
-                            continue
+                    if df.shape[0] > 0:
+
+                        if df.shape[0] > n_cells:
+                            (
+                                df,
+                                cp_features_analysis,
+                            ) = extract_single_cell_samples.extract_single_cell_samples(
+                                df,
+                                n_cells,
+                                cell_selection_method,
+                                platefilter=[plate],
+                            )
+                            print(
+                                f"Filtered to {df.shape[0]} cells using {cell_selection_method} selection method."
+                            )
+
+                            if df.shape [0] == 0:
+                                print(f"No cells for {gene} passed clustering, something may be wrong")
+                                continue
+
+                        else:
+                            print(f"Skipping clustering to pass all cells through, only {df.shape[0]} cells found and {n_cells} requested for graphing")
 
                     else:
                         print(f"No cells found for {gene} after filtering.")
