@@ -115,7 +115,7 @@ def make_figure(gene, df, im_dict, cell_selection_method, box_size,
     rows_count = df.shape[0]
 
     f, axarr = plt.subplots(
-        rows_count, columns_count, figsize=(columns_count * 2, rows_count * 2)
+        rows_count, columns_count, figsize=(columns_count * 2, rows_count * 2), squeeze=False
     )
     f.suptitle(title)
     f.subplots_adjust(hspace=0, wspace=0)
