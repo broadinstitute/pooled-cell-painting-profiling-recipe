@@ -17,15 +17,6 @@ recipe_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(recipe_path, "utils"))
 from io_utils import load_configs, read_csvs_with_chunksize, parse_data_set
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "6.feature-select.log"),
-    level=logging.INFO,
-)
-
 
 def handle_excepthook(exc_type, exc_value, exc_traceback):
     logging.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
@@ -45,7 +36,7 @@ def printandlog(msg, type="info"):
 
 
 def feature_select(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Starting 6.feature_select.")
+    print("Starting 6.feature_select.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -65,6 +56,15 @@ def feature_select(path_to_defaults_config, path_to_experiment_config):
     na_cutoff = defaults_config["process"]["feature_select"]["na_cutoff"]
     corr_threshold = defaults_config["process"]["feature_select"]["corr_threshold"]
     do_gct = defaults_config["process"]["feature_select"]["gct"]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "6.feature-select.log"),
+        level=logging.INFO,
+    )
 
     profiles_out = os.path.join(out_root, profiles)
 

@@ -29,16 +29,6 @@ from io_utils import (
 from cell_quality_utils import CellQuality
 
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "1.process-SBS.log"),
-    level=logging.INFO,
-)
-
-
 def printandlog(msg, type="info"):
     print(msg)
     if type == "warning":
@@ -77,7 +67,7 @@ def fail_site(plate_well_site_folder, file, allowed_skip_counter, allowed_skips)
 
 
 def process_SBS(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Started 1.process-SBS.")
+    print("Started 1.process-SBS.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -112,6 +102,15 @@ def process_SBS(path_to_defaults_config, path_to_experiment_config):
     spot_quality_method = defaults_config["process"]["process_SBS"][
         "spot_quality_method"
     ]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "1.process-SBS.log"),
+        level=logging.INFO,
+    )
 
     cell_quality = CellQuality(
         cell_quality_method,

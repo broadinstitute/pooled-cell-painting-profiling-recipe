@@ -24,15 +24,6 @@ from io_utils import (
     site_folders_for_plate,
 )
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "5.normalize.log"),
-    level=logging.INFO,
-)
-
 
 def handle_excepthook(exc_type, exc_value, exc_traceback):
     logging.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
@@ -142,7 +133,7 @@ def append_by_group(df, group_col, name, sc_by_gene_folder, data_set_name, compr
 
 
 def normalize(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Starting 5.normalize.")
+    print("Starting 5.normalize.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -165,6 +156,15 @@ def normalize(path_to_defaults_config, path_to_experiment_config):
     method = defaults_config["process"]["normalize"]["method"]
     by_samples = defaults_config["process"]["normalize"]["by_samples"]
     features = defaults_config["process"]["normalize"]["features"]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "5.normalize.log"),
+        level=logging.INFO,
+    )
 
     profiles_out = os.path.join(out_root, profiles)
 

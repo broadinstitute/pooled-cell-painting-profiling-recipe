@@ -36,15 +36,6 @@ sys.path.append(os.path.join(recipe_path, "utils"))
 from io_utils import load_configs, read_csvs_with_chunksize, parse_data_set
 from plotting_utils import radar_factory, radar_plot
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "7.explore.log"),
-    level=logging.INFO,
-)
-
 
 # Above this many genes, color only control/positive-control genes and grey out the rest
 MAX_GENES_TO_COLOR = 20
@@ -91,7 +82,7 @@ def make_heatmap(groupdf, cols, outpath):
 
 
 def explore(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Starting 7.explore.")
+    print("Starting 7.explore.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -108,6 +99,15 @@ def explore(path_to_defaults_config, path_to_experiment_config):
     gene_col = defaults_config["process"]["process_SBS"]["gene_col"]
     guide_col = defaults_config["process"]["process_SBS"]["barcode_col"]
     group = defaults_config["process"]["feature_select"]["group"]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "7.explore.log"),
+        level=logging.INFO,
+    )
 
     profiles_out = os.path.join(out_root, profiles_folder)
     outdir_exploration = os.path.join(out_root, exploration_folder)

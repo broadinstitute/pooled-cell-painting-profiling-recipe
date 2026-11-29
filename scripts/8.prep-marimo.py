@@ -10,15 +10,6 @@ recipe_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(recipe_path, "utils"))
 from io_utils import load_configs
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "8.prep-marimo.log"),
-    level=logging.INFO,
-)
-
 
 def handle_excepthook(exc_type, exc_value, exc_traceback):
     logging.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
@@ -44,7 +35,7 @@ def rename_to_public_folder(root,filename,marimo_folder_loc):
     shutil.copy(filename,os.path.join(marimo_folder_loc,name_without_root))
 
 def prep_marimo(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Starting 8.prep-marimo")
+    print("Starting 8.prep-marimo")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -55,6 +46,15 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
     # define variables
     out_root = defaults_config["directory_structure"]["root"]
     qc_location = experiment_config["qc_report_loc"]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "8.prep-marimo.log"),
+        level=logging.INFO,
+    )
 
     marimo_folder_loc = os.path.join(out_root, 'marimo','public')
 

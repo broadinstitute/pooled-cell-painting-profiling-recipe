@@ -29,15 +29,6 @@ from cell_quality_utils import get_cell_quality_dict
 from barcode_calling_utils import get_spot_quality_dict
 from plotting_utils import make_loc_df, make_plate_layout_plots
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "3.summarize-SBS.log"),
-    level=logging.INFO,
-)
-
 
 def printandlog(msg, type="info"):
     print(msg)
@@ -144,7 +135,7 @@ def fail_site(plate_well_site_folder, file, allowed_skip_counter, allowed_skips)
 
 
 def summarize_SBS(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Started 3.summarize-SBS.")
+    print("Started 3.summarize-SBS.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -168,6 +159,15 @@ def summarize_SBS(path_to_defaults_config, path_to_experiment_config):
     ]
     cell_quality_dict = get_cell_quality_dict(cell_quality_method)
     spot_quality_dict = get_spot_quality_dict(spot_quality_method)
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "3.summarize-SBS.log"),
+        level=logging.INFO,
+    )
 
     outdir_data = os.path.join(out_root, data_folder)
     if not os.path.exists(outdir_data):
