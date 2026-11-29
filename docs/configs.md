@@ -28,6 +28,7 @@ If all of your data should be processed together, define a single data set that 
 If you would like to process different parts of your data separately (for example, different wells received a different drug co-treatment), define multiple data sets. \
 e.g. single set: `{"Experiment1":{"Batch1":{"Plate1":["A01","A02","A03"]}}}` \
 e.g. multiple sets: `{"Untreated":{"20210422_6W_CP257":{"CP257A":["Well1","Well2"]}},"Drug_Treated":{"20210422_6W_CP257":{"CP257A":["Well3","Well4"]}}}`
+Dataset names should not be resolvable to numbers - "12k" is fine but "12" will result in an error 
 
 `compartments`: A list of the cellular compartments that were measured in CellProfiler and should be included in the profiling.
 The first compartment in the list must be the experimental unit (usually `Cells`) and must be the parent object for the SBS Foci.
