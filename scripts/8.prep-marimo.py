@@ -5,6 +5,7 @@ import traceback
 import glob
 import sys
 import json
+import subprocess
 
 recipe_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(recipe_path, "utils"))
@@ -84,6 +85,20 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
         json.dump(data_sets,f)
 
     shutil.copy(os.path.join(recipe_path, 'scripts','8.1.make_qc_report.py'), os.path.join(out_root, 'marimo','8.1.make_qc_report.py'))
+
+    for data_set in data_sets:
+        cmd = ["uvx", "marimo", "export", "html", os.path.join(out_root, 'marimo','8.1.make_qc_report.py'),
+               "--no-include-code", "-o", os.path.join(out_root, f"QC_Report_Dataset_{data_set}.html"),
+               "--sandbox", "--", "--experiment", data_set, "--interactive", "False"]
+
+        p = subprocess.Popen(
+                    cmd,
+                )
+        p.communicate()
+
+    shutil.rmtree(os.path.join(out_root,'marimo','__marimo__'))
+
+
 
 #################################
 # MAIN USER INTERACTION
