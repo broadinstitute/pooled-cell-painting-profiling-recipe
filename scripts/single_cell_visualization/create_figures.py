@@ -18,7 +18,7 @@ Reads:
 - {data}/Visualization_metadata.json (written by 0.image-qc.py)
 - {single_cell}/{plate}_alignments_{data_set_name}.csv (written by 0.image-qc.py)
 - {single_cell}/single_cell_by_gene/{data_set_name}_{grouping}_normalized_{gene}.csv.gz (written by 5.normalize.py)
-- {plate}_load_data_pipeline9.csv (see LOAD_DATA_TEMPLATE below)
+- a load data CSV for the final pipeline (see LOAD_DATA_TEMPLATE below) - TODO this does not exist 
 
 Outputs the following files:
 - {data}/data_exploration/single_cell_figures/{gene}_{data_set_name}_{cell_selection_method}_{plate}.png
