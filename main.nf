@@ -198,6 +198,26 @@ process EXPLORE {
     """
 }
 
+process MARIMO {
+    tag "8.prep-marimo.py"
+    containerOptions dockerMounts
+
+    input:
+    val ready
+    val defaults_config
+    val experiment_config
+
+    output:
+    val true
+
+    script:
+    """
+    cd ${params.recipe_dir}
+    python ${params.recipe_dir}/scripts/8.explore.py ${defaults_config} ${experiment_config}
+    """
+}
+
+
 workflow {
     def defaults_config   = defaultsConfig.toString()
     def experiment_config = experimentConfig.toString()
@@ -227,5 +247,8 @@ workflow {
     }
     if (experiment.perform_explore) {
         ready = EXPLORE(ready, defaults_config, experiment_config)
+    }
+    if (experiment.perform_marimo) {
+        ready = MARIMO(ready, defaults_config, experiment_config)
     }
 }
