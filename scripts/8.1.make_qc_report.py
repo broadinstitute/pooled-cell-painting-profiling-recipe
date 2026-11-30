@@ -88,8 +88,8 @@ def _(exp, interactive, mo):
 
 
 @app.cell
-def _(experiment_list, interactive, mo, query_params):
-    exp_el = mo.ui.dropdown(options = experiment_list, value = mo.cli_args().get("experiment") or experiment_list[0], label = "Choose the sub-experiment to view. Note not all outputs are subdivided by experiment.", on_change=lambda value: query_params.set("exp_el", value))
+def _(experiment_list, interactive, mo):
+    exp_el = mo.ui.dropdown(options = experiment_list, value = mo.cli_args().get("experiment") or experiment_list[0], label = "Choose the sub-experiment to view. Note not all outputs are subdivided by experiment.")
     if interactive:
         exp_el_to_show = exp_el
     else:
