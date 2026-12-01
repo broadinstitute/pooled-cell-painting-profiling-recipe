@@ -140,16 +140,26 @@ def _(mo):
 
 
 @app.cell
+def _(json, read_public_file):
+    control_genes = json.loads(read_public_file('control_genes.json'))
+    return (control_genes,)
+
+
+@app.cell
 def _(mo):
     sig_slider = mo.ui.slider(start=1, stop=20, step=1,value=5, label="Choose the absolute value of feature deviations that should be used to say a gene has a phenotype")
     return (sig_slider,)
 
 
 @app.cell
-def _(gene_df, mAP_df, mo, sig_slider, os, mAP_df_path):
+def _(gene_df, mAP_df, mo, sig_slider, os, mAP_df_path, control_genes):
     def count_sig_genes(gene_df, abs_level = 5):
         do_sig = []
         dont_sig = []
+        # negative controls (control_genes in the experiment config) are not tested for significance
+        gene_df = gene_df.loc[
+            ~gene_df['Metadata_Barcode_MatchedTo_GeneCode'].isin(control_genes)
+        ].reset_index(drop=True)
         for row in range(gene_df.shape[0]):
             if gene_df.loc[row][[x for x in gene_df.columns if "Metadata" not in x]].max() > abs_level:
                 do_sig.append(gene_df.loc[row]['Metadata_Barcode_MatchedTo_GeneCode'])
@@ -176,10 +186,11 @@ def _(gene_df, mAP_df, mo, sig_slider, os, mAP_df_path):
             ]
         )
     mo.md(f"""
-    **Top level takehomes:**
+    **mAP for hit detection:**
 
     {mAP_string}
 
+    **Single features for hit detection:**
     {len(sig)} genes (of {len(sig)+len(no_sig)}) have at least one feature with an absolute value of more than {sig_slider.value} deviations from the center; if in interactive mode, you can change this value with slider below. There are {gene_df.shape[1]} features overall; 400-1000 is "typical", values outside this range might indicate some profiling settings might want to be adjusted.
 
     The list of genes with at least one significant feature:

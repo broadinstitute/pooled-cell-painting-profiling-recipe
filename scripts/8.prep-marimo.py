@@ -84,6 +84,9 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
     with open(os.path.join(marimo_folder_loc,'data_sets.json'),'w') as f:
         json.dump(data_sets,f)
 
+    with open(os.path.join(marimo_folder_loc,'control_genes.json'),'w') as f:
+        json.dump(list(experiment_config["control_genes"]),f)
+
     shutil.copy(os.path.join(recipe_path, 'scripts','8.1.make_qc_report.py'), os.path.join(out_root, 'marimo','8.1.make_qc_report.py'))
 
     for data_set in data_sets:
