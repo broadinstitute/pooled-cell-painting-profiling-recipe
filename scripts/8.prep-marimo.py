@@ -57,7 +57,9 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
         level=logging.INFO,
     )
 
-    marimo_folder_loc = os.path.join(out_root, 'marimo','public')
+    qc_root = os.path.join(out_root, 'QC')
+    marimo_root = os.path.join(qc_root, 'marimo')
+    marimo_folder_loc = os.path.join(marimo_root, 'public')
 
     if not os.path.exists(marimo_folder_loc):
         os.makedirs(marimo_folder_loc,exist_ok=True)
@@ -75,6 +77,10 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
     stats_glob = glob.glob(f"{out_root}/**/Data_Stats*.json",recursive=True)
 
     all_recipe_globs = image_recipe_glob + profiles_glob + mAP_glob + stats_glob
+    # don't re-collect files already copied into (or produced under) the QC folder
+    all_recipe_globs = [
+        x for x in all_recipe_globs if not os.path.abspath(x).startswith(os.path.abspath(qc_root) + os.sep)
+    ]
     for each_glob in all_recipe_globs:
         rename_to_public_folder(out_root, each_glob, marimo_folder_loc)
     for each_glob in image_qcfile_glob_subset:
@@ -87,11 +93,11 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
     with open(os.path.join(marimo_folder_loc,'control_genes.json'),'w') as f:
         json.dump(list(experiment_config["control_genes"]),f)
 
-    shutil.copy(os.path.join(recipe_path, 'scripts','8.1.make_qc_report.py'), os.path.join(out_root, 'marimo','8.1.make_qc_report.py'))
+    shutil.copy(os.path.join(recipe_path, 'scripts','8.1.make_qc_report.py'), os.path.join(marimo_root,'8.1.make_qc_report.py'))
 
     for data_set in data_sets:
-        cmd = ["uvx", "marimo", "export", "html", os.path.join(out_root, 'marimo','8.1.make_qc_report.py'),
-               "--no-include-code", "-o", os.path.join(out_root, f"QC_Report_Dataset_{data_set}.html"),
+        cmd = ["uvx", "marimo", "export", "html", os.path.join(marimo_root,'8.1.make_qc_report.py'),
+               "--no-include-code", "-o", os.path.join(qc_root, f"QC_Report_Dataset_{data_set}.html"),
                "--sandbox", "--", "--experiment", data_set, "--interactive", "False"]
 
         p = subprocess.Popen(
@@ -99,7 +105,7 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
                 )
         p.communicate()
 
-    shutil.rmtree(os.path.join(out_root,'marimo','__marimo__'))
+    shutil.rmtree(os.path.join(marimo_root,'__marimo__'))
 
 
 
