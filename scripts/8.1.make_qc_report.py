@@ -146,7 +146,7 @@ def _(mo):
 
 
 @app.cell
-def _(gene_df, mAP_df, mo, sig_slider):
+def _(gene_df, mAP_df, mo, sig_slider, os, mAP_df_path):
     def count_sig_genes(gene_df, abs_level = 5):
         do_sig = []
         dont_sig = []
@@ -164,18 +164,21 @@ def _(gene_df, mAP_df, mo, sig_slider):
     sig, no_sig = count_sig_genes(gene_df, abs_level=sig_slider.value)
     #do
 
+    if not os.path.exists(mAP_df_path):
+        mAP_string = "No mAP outputs were detected - possibly they were not run, or COULD NOT be run due to lack of pairs to test. Please check your data for more in"
+    else:
+        mAP_string = '<br><br>'.join(
+            [f"In this experiment {int(mAP_df['below_corrected_p'].sum())} genes (of {mAP_df.shape[0]} tested) pass the strictest mAP threshold (a measure of overall profile strength).",
+            "The list of genes that pass the strictest mAP threshold:",
+            f"{', '.join(sorted(list(mAP_df.query('below_corrected_p == True')['Metadata_Barcode_MatchedTo_GeneCode'])))}",
+            "The list of genes that do not pass the strictest mAP threshold:",
+            f"{', '.join(sorted(list(mAP_df.query('below_corrected_p != True')['Metadata_Barcode_MatchedTo_GeneCode'])))}"
+            ]
+        )
     mo.md(f"""
     **Top level takehomes:**
 
-    In this experiment {int(mAP_df['below_corrected_p'].sum())} genes (of {mAP_df.shape[0]} tested) pass the strictest mAP threshold (a measure of overall profile strength).
-
-    The list of genes that pass the strictest mAP threshold:
-
-    {', '.join(sorted(list(mAP_df.query('below_corrected_p == True')['Metadata_Barcode_MatchedTo_GeneCode'])))}
-
-    The list of genes that do not pass the strictest mAP threshold:
-
-    {', '.join(sorted(list(mAP_df.query('below_corrected_p != True')['Metadata_Barcode_MatchedTo_GeneCode'])))}
+    {mAP_string}
 
     {len(sig)} genes (of {len(sig)+len(no_sig)}) have at least one feature with an absolute value of more than {sig_slider.value} deviations from the center; if in interactive mode, you can change this value with slider below. There are {gene_df.shape[1]} features overall; 400-1000 is "typical", values outside this range might indicate some profiling settings might want to be adjusted.
 
@@ -198,24 +201,32 @@ def _(interactive, mo, sig_slider):
 
 @app.cell
 def _(exp, mo, os, plate, public_root):
-    mo.vstack([
-        mo.md("### mAP plot"),
-        mo.image(os.path.join(public_root,f"data_exploration_{plate}_{exp}_guide_normalized_all_feature_selected_mAP_activity_scatterplot.png"), width = 600)
-    ]
-    )
+    mAP_plot_path = os.path.join(public_root,f"data_exploration_{plate}_{exp}_guide_normalized_all_feature_selected_mAP_activity_scatterplot.png")
+    if os.path.exists(mAP_plot_path):
+        mo.vstack([
+            mo.md("### mAP plot"),
+            mo.image(mAP_plot_path, width = 600)
+        ]
+        )
 
 
 @app.cell
 def _(exp, interactive, mo, os, pd, plate, public_root):
-    mAP_df = pd.read_csv(os.path.join(public_root,f"data_exploration_{plate}_{exp}_guide_normalized_all_feature_selected_mAP_activity.csv.gz"))
-    if interactive:
-        mAP_to_show = mo.vstack([
-            mo.md("### mAP Dataframe"),
-            mAP_df
-        ]
-        )
+    mAP_df_path = os.path.join(public_root,f"data_exploration_{plate}_{exp}_guide_normalized_all_feature_selected_mAP_activity.csv.gz")
+    if os.path.exists(mAP_df_path):
+        mAP_df = pd.read_csv(mAP_df_path)
+        if interactive:
+            mAP_to_show = mo.vstack([
+                mo.md("### mAP Dataframe"),
+                mAP_df
+            ]
+            )
+        else:
+            mAP_to_show = mo.md("")
     else:
         mAP_to_show = mo.md("")
+        mAP_df = pd.DataFrame({})
+
     mAP_to_show
     return (mAP_df,)
 

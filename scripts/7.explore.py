@@ -27,7 +27,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import umap
 from copairs import map
-from copairs.matching import assign_reference_index
+from copairs.matching import assign_reference_index, UnpairedException
 from sklearn.metrics.pairwise import cosine_similarity
 from single_cell_visualization.create_figures import process_figures
 
@@ -337,67 +337,68 @@ def explore(path_to_defaults_config, path_to_experiment_config):
 
             metadata = df_activity.filter(regex="^Metadata")
             profiles = df_activity.filter(regex="^(?!Metadata)").values
+            try:
+                replicate_aps = map.average_precision(
+                    metadata, profiles, pos_sameby, pos_diffby, neg_sameby, neg_diffby
+                )
+                replicate_maps = map.mean_average_precision(
+                    replicate_aps, pos_sameby, null_size=10000, threshold=0.05, seed=0
+                )
+                replicate_maps["-log10(p-value)"] = -replicate_maps[
+                    "corrected_p_value"
+                ].apply(np.log10)
 
-            replicate_aps = map.average_precision(
-                metadata, profiles, pos_sameby, pos_diffby, neg_sameby, neg_diffby
-            )
-            replicate_maps = map.mean_average_precision(
-                replicate_aps, pos_sameby, null_size=10000, threshold=0.05, seed=0
-            )
-            replicate_maps["-log10(p-value)"] = -replicate_maps[
-                "corrected_p_value"
-            ].apply(np.log10)
+                # Output mAP results, sorted by mAP
+                df = replicate_maps.reset_index().sort_values(by="mean_average_precision")
+                df.to_csv(
+                    os.path.join(
+                        outdir_exploration,
+                        f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_activity.csv.gz",
+                    ),
+                    index=False,
+                )
 
-            # Output mAP results, sorted by mAP
-            df = replicate_maps.reset_index().sort_values(by="mean_average_precision")
-            df.to_csv(
-                os.path.join(
-                    outdir_exploration,
-                    f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_activity.csv.gz",
-                ),
-                index=False,
-            )
-
-            # Plot mAP results
-            fig, ax = plt.subplots()
-            sns.scatterplot(
-                data=df,
-                x="mean_average_precision",
-                y="-log10(p-value)",
-                ax=ax,
-            )
-            if poscon_genes:
-                legend_elements = []
-                for gene in poscon_genes:
-                    sns.scatterplot(
-                        data=df.loc[df[f"Metadata_{gene_col}"] == gene],
-                        x="mean_average_precision",
-                        y="-log10(p-value)",
-                        edgecolor="black",
-                        marker="^",
-                        legend=False,
-                        ax=ax,
-                    )
-                    legend_elements += [
-                        Line2D(
-                            [0],
-                            [0],
+                # Plot mAP results
+                fig, ax = plt.subplots()
+                sns.scatterplot(
+                    data=df,
+                    x="mean_average_precision",
+                    y="-log10(p-value)",
+                    ax=ax,
+                )
+                if poscon_genes:
+                    legend_elements = []
+                    for gene in poscon_genes:
+                        sns.scatterplot(
+                            data=df.loc[df[f"Metadata_{gene_col}"] == gene],
+                            x="mean_average_precision",
+                            y="-log10(p-value)",
+                            edgecolor="black",
                             marker="^",
-                            color="tab:blue",
-                            label=gene,
-                            markersize=5,
-                            lw=0,
+                            legend=False,
+                            ax=ax,
                         )
-                    ]
-                ax.legend(handles=legend_elements, loc="best")
-            ax.set_title(f"{plate} {data_set_name} phenotypic activity, guide normalized by {group}")
-            outpath = os.path.join(
-                outdir_exploration,
-                f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_activity_scatterplot.png",
-            )
-            fig.savefig(outpath, dpi=300, bbox_inches="tight")
-            plt.close(fig)
-
+                        legend_elements += [
+                            Line2D(
+                                [0],
+                                [0],
+                                marker="^",
+                                color="tab:blue",
+                                label=gene,
+                                markersize=5,
+                                lw=0,
+                            )
+                        ]
+                    ax.legend(handles=legend_elements, loc="best")
+                ax.set_title(f"{plate} {data_set_name} phenotypic activity, guide normalized by {group}")
+                outpath = os.path.join(
+                    outdir_exploration,
+                    f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_activity_scatterplot.png",
+                )
+                fig.savefig(outpath, dpi=300, bbox_inches="tight")
+                plt.close(fig)
+            except UnpairedException:
+                print(f"No replicate pairs found for plate {plate} in data set {data_set_name} for phenotypic activity mAP")
 
             #
             # Calculate mAP for phenotypic DISTINCTIVENESS (can be distinguished from other bio) - guide only
@@ -429,66 +430,68 @@ def explore(path_to_defaults_config, path_to_experiment_config):
 
             metadata = df_distinctiveness.filter(regex="^Metadata")
             profiles = df_distinctiveness.filter(regex="^(?!Metadata)").values
+            try:
+                replicate_aps = map.average_precision(
+                    metadata, profiles, pos_sameby, pos_diffby, neg_sameby, neg_diffby
+                )
+                replicate_maps = map.mean_average_precision(
+                    replicate_aps, pos_sameby, null_size=10000, threshold=0.05, seed=0
+                )
+                replicate_maps["-log10(p-value)"] = -replicate_maps[
+                    "corrected_p_value"
+                ].apply(np.log10)
 
-            replicate_aps = map.average_precision(
-                metadata, profiles, pos_sameby, pos_diffby, neg_sameby, neg_diffby
-            )
-            replicate_maps = map.mean_average_precision(
-                replicate_aps, pos_sameby, null_size=10000, threshold=0.05, seed=0
-            )
-            replicate_maps["-log10(p-value)"] = -replicate_maps[
-                "corrected_p_value"
-            ].apply(np.log10)
+                # Output mAP results, sorted by mAP
+                df = replicate_maps.reset_index().sort_values(by="mean_average_precision")
+                df.to_csv(
+                    os.path.join(
+                        outdir_exploration,
+                        f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_distinctiveness.csv.gz",
+                    ),
+                    index=False,
+                )
 
-            # Output mAP results, sorted by mAP
-            df = replicate_maps.reset_index().sort_values(by="mean_average_precision")
-            df.to_csv(
-                os.path.join(
-                    outdir_exploration,
-                    f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_distinctiveness.csv.gz",
-                ),
-                index=False,
-            )
-
-            # Plot mAP results
-            fig, ax = plt.subplots()
-            sns.scatterplot(
-                data=df,
-                x="mean_average_precision",
-                y="-log10(p-value)",
-                ax=ax,
-            )
-            if poscon_genes:
-                legend_elements = []
-                for gene in poscon_genes:
-                    sns.scatterplot(
-                        data=df.loc[df[f"Metadata_{gene_col}"] == gene],
-                        x="mean_average_precision",
-                        y="-log10(p-value)",
-                        edgecolor="black",
-                        marker="^",
-                        legend=False,
-                        ax=ax,
-                    )
-                    legend_elements += [
-                        Line2D(
-                            [0],
-                            [0],
+                # Plot mAP results
+                fig, ax = plt.subplots()
+                sns.scatterplot(
+                    data=df,
+                    x="mean_average_precision",
+                    y="-log10(p-value)",
+                    ax=ax,
+                )
+                if poscon_genes:
+                    legend_elements = []
+                    for gene in poscon_genes:
+                        sns.scatterplot(
+                            data=df.loc[df[f"Metadata_{gene_col}"] == gene],
+                            x="mean_average_precision",
+                            y="-log10(p-value)",
+                            edgecolor="black",
                             marker="^",
-                            color="tab:blue",
-                            label=gene,
-                            markersize=5,
-                            lw=0,
+                            legend=False,
+                            ax=ax,
                         )
-                    ]
-                ax.legend(handles=legend_elements, loc="best")
-            ax.set_title(f"{plate} {data_set_name} phenotypic distinctiveness, guide normalized by {group}")
-            outpath = os.path.join(
-                outdir_exploration,
-                f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_distinctiveness_scatterplot.png",
-            )
-            fig.savefig(outpath, dpi=300, bbox_inches="tight")
-            plt.close(fig)
+                        legend_elements += [
+                            Line2D(
+                                [0],
+                                [0],
+                                marker="^",
+                                color="tab:blue",
+                                label=gene,
+                                markersize=5,
+                                lw=0,
+                            )
+                        ]
+                    ax.legend(handles=legend_elements, loc="best")
+                ax.set_title(f"{plate} {data_set_name} phenotypic distinctiveness, guide normalized by {group}")
+                outpath = os.path.join(
+                    outdir_exploration,
+                    f"{plate}_{data_set_name}_guide_normalized_{group}_feature_selected_mAP_distinctiveness_scatterplot.png",
+                )
+                fig.savefig(outpath, dpi=300, bbox_inches="tight")
+                plt.close(fig)
+            except UnpairedException:
+                print(f"No replicate pairs found for plate {plate} in data set {data_set_name} for phenotypic distinctiveness mAP")
 
     printandlog("Finished 7.explore.")
 
