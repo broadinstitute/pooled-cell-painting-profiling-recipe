@@ -421,6 +421,10 @@ def explore(path_to_defaults_config, path_to_experiment_config):
                 replicate_aps = map.average_precision(
                     metadata, profiles, pos_sameby, pos_diffby, neg_sameby, neg_diffby
                 )
+                # controls serve as negatives above, but are not reported
+                replicate_aps = replicate_aps[
+                    ~replicate_aps[f"Metadata_{gene_col}"].isin(control_genes)
+                ]
                 replicate_maps = map.mean_average_precision(
                     replicate_aps, pos_sameby, null_size=10000, threshold=0.05, seed=0
                 )
