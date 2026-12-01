@@ -185,7 +185,7 @@ def _(gene_df, mAP_df, mo, sig_slider, os, mAP_df_path):
     The list of genes with at least one significant feature:
     {', '.join(sorted(sig))}
 
-    The list of genes with at no significant features:
+    The list of genes with no significant features:
     {', '.join(sorted(no_sig))}
     """)
 
