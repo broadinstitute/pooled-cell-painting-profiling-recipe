@@ -77,6 +77,9 @@ def make_heatmap(groupdf, cols, outpath):
         cbar_kws={"shrink": 0.5},
         ax=ax,
     )
+    # drop the index-name axis labels (e.g. Metadata_Barcode_MatchedTo_GeneCode)
+    ax.set_xlabel("")
+    ax.set_ylabel("")
     fig.savefig(outpath, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
