@@ -17,8 +17,10 @@ params.defaults_config   = "config/defaults.yaml"
 params.experiment_config = "config/experiment.json"
 params.recipe_dir        = "${projectDir}"
 
-def defaultsConfig   = file(params.defaults_config).toAbsolutePath()
-def experimentConfig = file(params.experiment_config).toAbsolutePath()
+// Accept both --experiment-config (matches run.py) and --experiment_config.
+// Nextflow converts a dashed CLI flag to camelCase (params.experimentConfig).
+def defaultsConfig   = file(params.defaultsConfig   ?: params.defaults_config).toAbsolutePath()
+def experimentConfig = file(params.experimentConfig ?: params.experiment_config).toAbsolutePath()
 
 if (!defaultsConfig.exists()) {
     exit 1, "Defaults config not found: ${defaultsConfig}"
