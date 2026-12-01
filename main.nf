@@ -46,6 +46,25 @@ if (experiment.match_to_library && experiment.library_location) {
 }
 def dockerMounts = mountDirs.collect { "-v ${it}:${it}" }.join(' ')
 
+process COPY_CONFIGS {
+    tag "copy-configs"
+    containerOptions dockerMounts
+
+    input:
+    val ready
+    val defaults_config
+    val experiment_config
+
+    output:
+    val true
+
+    script:
+    """
+    cd ${params.recipe_dir}
+    python ${params.recipe_dir}/scripts/copy_configs.py ${defaults_config} ${experiment_config}
+    """
+}
+
 process IMAGE_QC {
     tag "0.image-qc"
     containerOptions dockerMounts
@@ -222,7 +241,7 @@ workflow {
     def defaults_config   = defaultsConfig.toString()
     def experiment_config = experimentConfig.toString()
 
-    def ready = Channel.value(true)
+    def ready = COPY_CONFIGS(Channel.value(true), defaults_config, experiment_config)
 
     if (experiment.perform_process_qc) {
         ready = IMAGE_QC(ready, defaults_config, experiment_config)

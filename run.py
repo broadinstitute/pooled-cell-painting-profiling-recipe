@@ -5,7 +5,7 @@ import yaml
 import json
 import subprocess
 
-from utils.io_utils import load_configs
+from utils.io_utils import load_configs, copy_configs_to_logs
 
 
 def check_experiment_config(experiment_config):
@@ -56,6 +56,7 @@ if __name__ == "__main__":
 
     defaults_config, experiment_config = load_configs(args.defaults_config_path, args.experiment_config_path)
     check_experiment_config(experiment_config)
+    copy_configs_to_logs(args.defaults_config_path, args.experiment_config_path)
 
     if experiment_config['perform_process_qc']:
         p = subprocess.Popen(
