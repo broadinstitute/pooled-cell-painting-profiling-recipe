@@ -5,9 +5,9 @@ A step-by-step data processing pipeline for pooled morphological profiling (incl
 ## Inputs
 
 The workflow takes morphological measurements of single cell objects and in situ sequencing (ISS, also referred to as sequencing by synthesis or SBS) measurements/barcode calls from pooled screens.
-Measurements are made by CellProfiler using a [template pipeline](https://github.com/broadinstitute/pooled-cell-painting-image-processing/tree/master/pipelines/12cycles) (that can be modified as needed) including custom CellProfiler plugin modules for [channel balancing](https://github.com/CellProfiler/CellProfiler-plugins/blob/master/active_plugins/compensatecolors.py) (for 4-color chemistry) and [barcode calling](https://github.com/CellProfiler/CellProfiler-plugins/blob/master/active_plugins/callbarcodes.py) (for 2-, 3-, or 4- color chemistry).
+Measurements are made by CellProfiler using a [template analysis pipeline](https://github.com/broadinstitute/nf-pooled-cellpainting-cellprofiler-pipelines) (that can be modified as needed) including custom CellProfiler plugin modules for [channel balancing](https://github.com/CellProfiler/CellProfiler-plugins/blob/master/active_plugins/compensatecolors.py) (for 4-color chemistry) and [barcode calling](https://github.com/CellProfiler/CellProfiler-plugins/blob/master/active_plugins/callbarcodes.py) (for 2-, 3-, or 4-color chemistry).
 
-The CellProfiler output is expected to be nested as `file_location/BATCH/PLATE-WELL-SITE/*.csv`, with an `Image.csv`, `Foci.csv` (and, if barcode matching was done during image analysis, `BarcodeFoci.csv`), and one .csv per compartment (e.g. `Cells.csv`, `Nuclei.csv`, `Cytoplasm.csv`) in each site folder.
+The CellProfiler output is expected to be nested as `file_location/BATCH/PLATE-WELL-SITE/*.csv`, with an `Image.csv`, `Foci.csv` (and, if barcode matching was done during image analysis, `BarcodeFoci.csv`), and one .csv per compartment (e.g. `Cells.csv`, `Nuclei.csv`, and `Cytoplasm.csv` are default) in each site folder.
 
 Example datasets for use with this workflow can be found on the [Cell Painting Gallery](https://broadinstitute.github.io/cellpainting-gallery/overview.html) and include `cpg0021-periscope` and `cpg0032-pooled-rare`.
 
@@ -23,6 +23,8 @@ Example datasets for use with this workflow can be found on the [Cell Painting G
 | 5 | [Normalize](5.normalize.md) | Per-plate normalization |
 | 6 | [Feature select](6.feature-select.md) | Remove uninformative features |
 | 7 | [Explore](7.explore.md) | UMAPs, heatmaps, and mAP of the final profiles |
+| 8 | [Prep Marimo](8.prep-marimo.md) |  |
+| 8.1 | [Make QC Report](8.1.make-qc-report.md) |  |
 
 Each step is configured with the [configuration files](configs.md) and can be turned on or off with the `perform_*` flags in `experiment.json`.
 Each step reads outputs of the preceding step(s), so steps can be re-run individually.
@@ -33,13 +35,15 @@ Step 2 is the last step that reads from the CellProfiler output folders.
 Outputs are written under `directory_structure: root` (default `data/`) in `defaults.yaml`:
 
 ```text
-data/
-├── SBS/                 step 1 (and 2): per-site processed SBS data
+root/
+├── data_exploration/    step 7: UMAPs, heatmaps, mAP, radar plots, single cell figures
+├── logs /               all steps: logs for all steps, timestamped copy of configs used
+├── profiles/            steps 4-6: aggregated, normalized, feature selected profiles
+├── QC                   step 8: static and interactive final QC reports
+├── SBS/                 steps 1 and 2: per-site processed SBS data
 ├── single_cell/         steps 0, 2, 5: single-cell data, alignments
 ├── summary_data/        steps 0-3: tables and lists of sites
-├── summary_figures/     steps 0, 3: QC figures
-├── profiles/            steps 4-6: aggregated, normalized, feature selected profiles
-└── data_exploration/    step 7: UMAPs, heatmaps, mAP
+└── summary_figures/     steps 0, 3: QC figures
 ```
 
 ## Logging
