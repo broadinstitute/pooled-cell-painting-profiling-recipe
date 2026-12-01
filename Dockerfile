@@ -1,8 +1,11 @@
-FROM condaforge/miniforge3:latest
+FROM ghcr.io/prefix-dev/pixi:latest
 
-COPY environment.yml /tmp/environment.yml
-RUN mamba env create -f /tmp/environment.yml && \
-    mamba clean --all --yes && \
-    rm /tmp/environment.yml
+WORKDIR /app
 
-ENV PATH="/opt/conda/envs/pooled-profiling/bin:${PATH}"
+# Copy only the manifest and lock file so the dependency layer is cached
+# until the environment changes.
+COPY pixi.toml pixi.lock ./
+RUN pixi install --locked
+
+# Put the pixi environment on PATH so `python` resolves to it
+ENV PATH="/app/.pixi/envs/default/bin:${PATH}"
