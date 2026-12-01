@@ -72,17 +72,18 @@ def _(exp, interactive, mo):
         header = mo.md("""
     # OPS Experimental Results Explorer v0.2
 
-    ## Broad Institute Imaging Platform, 2026
+    Broad Institute Imaging Platform, 2026
 
-    ## Start by choosing the sub-experiment
+    ## Choose the sub-experiment:
     """)
     else:
         header = mo.md(f"""
     # OPS Experimental Results Report v0.2
 
-    ## Broad Institute Imaging Platform, 2026
+    Broad Institute Imaging Platform, 2026
 
-    ## Results for sub-experiment {exp} below; note that the interactive report (runnable with UV or pixi) contains more plots
+    ## Results for sub-experiment {exp} below. 
+    *Note that the interactive report (runnable with UV or pixi) contains more plots than this static view.*
     """)
     header
 
@@ -186,7 +187,7 @@ def _(gene_df, mAP_df, mo, sig_slider, os, mAP_df_path, control_genes):
             ]
         )
     mo.md(f"""
-    **mAP for hit detection:**
+    **mAP activity for hit detection:**
 
     {mAP_string}
 
@@ -215,7 +216,7 @@ def _(exp, mo, os, plate, public_root):
     mAP_plot_path = os.path.join(public_root,f"data_exploration_{plate}_{exp}_guide_normalized_all_feature_selected_mAP_activity_scatterplot.png")
     if os.path.exists(mAP_plot_path):
         mo.vstack([
-            mo.md("### mAP plot"),
+            mo.md("### mAP Activity Plot"),
             mo.image(mAP_plot_path, width = 600)
         ]
         )
@@ -228,7 +229,7 @@ def _(exp, interactive, mo, os, pd, plate, public_root):
         mAP_df = pd.read_csv(mAP_df_path)
         if interactive:
             mAP_to_show = mo.vstack([
-                mo.md("### mAP Dataframe"),
+                mo.md("### mAP Activity Dataframe"),
                 mAP_df
             ]
             )
@@ -446,9 +447,14 @@ def _(mo, os, public_root):
 
 @app.cell
 def _(image_list, mo, plate):
+    bias_pics = [x for x in image_list if f'{plate}_observed_minus_exp' in x]
+    if len(bias_pics) > 0:
+        bias_content = mo.image(bias_pics[0], width = 500)
+    else:
+        bias_content = mo.md(f"Could not find any files matching `*{plate}_observed_minus_exp*`.")
     mo.vstack([
         mo.md("### Bias in barcoding errors - across all experiments"),
-        mo.image([x for x in image_list if f'{plate}_observed_minus_exp' in x][0], width = 500)
+        bias_content
     ]
     )
 
@@ -462,18 +468,30 @@ def _(mo):
 
 @app.cell
 def _(batch, glob, mo, os, plate, public_root):
+    pheno_illum_pattern = f"*_illumination_painting_{plate}_painting.{batch}_{plate}.montage.png"
+    pheno_illum_pics = glob.glob(os.path.join(public_root, pheno_illum_pattern))
+    if len(pheno_illum_pics) > 0:
+        pheno_illum_content = mo.image(pheno_illum_pics[0])
+    else:
+        pheno_illum_content = mo.md(f"Could not find any files matching `{pheno_illum_pattern}`.")
     mo.vstack([
         mo.md("### Phenotyping illum corr (not experiment specific)"),
-        mo.image(glob.glob(os.path.join(public_root, f"*_illumination_painting_{plate}_painting.{batch}_{plate}.montage.png"))[0])
+        pheno_illum_content
     ]
     )
 
 
 @app.cell
 def _(batch, glob, mo, os, plate, public_root):
+    bc_illum_pattern = f"*_illumination_barcoding_{plate}_barcoding.{batch}_{plate}.montage.png"
+    bc_illum_pics = glob.glob(os.path.join(public_root, bc_illum_pattern))
+    if len(bc_illum_pics) > 0:
+        bc_illum_content = mo.image(bc_illum_pics[0],width=500)
+    else:
+        bc_illum_content = mo.md(f"Could not find any files matching `{bc_illum_pattern}`.")
     mo.vstack([
         mo.md("### Barcoding illum corr (not experiment specific)"),
-        mo.image(glob.glob(os.path.join(public_root, f"*_illumination_barcoding_{plate}_barcoding.{batch}_{plate}.montage.png"))[0],width=500)
+        bc_illum_content
     ]
     )
 
@@ -588,7 +606,7 @@ def _(cell_count_pics, exp, image_list, mo):
     if len(cell_spotless_pics) > 0:
         spotless_stack = mo.vstack([
             mo.md("### Percent of cells with no spots per site and well"),
-        mo.image(cell_count_pics[0],width=150
+        mo.image(cell_spotless_pics[0],width=150
                  )
         ]
         )
