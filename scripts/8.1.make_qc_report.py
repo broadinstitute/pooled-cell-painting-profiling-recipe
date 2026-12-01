@@ -540,8 +540,11 @@ def _(
 def _(glob, make_image_grid, mo, os, plate, public_root, well_list):
     cross_arm = glob.glob(os.path.join(public_root,f"*_alignment_combined_{plate}_{plate}-*_AlignCombined_QC.png"))
     cross_arm_in_exp = [x for x in cross_arm if any(well in x for well in well_list)]
-    mo.vstack([mo.md("### Cross-arm alignment plots"),
-        make_image_grid(cross_arm_in_exp,size=300,textwidth=30,columns=4)])
+    if len(cross_arm_in_exp) > 0:
+        cross_arm_content = make_image_grid(cross_arm_in_exp,size=300,textwidth=30,columns=4)
+    else:
+        cross_arm_content = mo.md("Cross-arm alignment plots were not generated. Likely because alignment was not performed in the analysis step.")
+    mo.vstack([mo.md("### Cross-arm alignment plots"), cross_arm_content])
 
 
 @app.cell
@@ -571,7 +574,10 @@ def _(exp, image_list, mo):
         ]
         )
     else:
-        conf_stack = mo.md("")
+        conf_stack = mo.vstack([
+            mo.md("### Over-confluency detection per site and well"),
+            mo.md("No sites flagged as overly confluent.")
+        ])
 
     conf_stack
 
