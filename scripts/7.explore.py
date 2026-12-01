@@ -408,25 +408,12 @@ def explore(path_to_defaults_config, path_to_experiment_config):
                 :, df_distinctiveness.nunique() > 1
             ]  # remove constant columns
 
-            # make default value equal to row index
-            df_distinctiveness["Metadata_reference_index"] = df_distinctiveness.index
-            # make index equal to -1 for all treatment replicates (non-DMSO)
-            df_distinctiveness.loc[
-                ~(df_distinctiveness[f"Metadata_{gene_col}"].isin(control_genes)),
-                "Metadata_reference_index",
-            ] = -1
-            df_distinctiveness.insert(
-                0,
-                "Metadata_reference_index",
-                df_distinctiveness.pop("Metadata_reference_index"),
-            )
-
             # positive pairs are replicates of the same treatment
-            # negative pairs are replicates of different treatments
-            pos_sameby = [f"Metadata_{gene_col}", "Metadata_reference_index"]
+            # negative pairs are replicates of any other perturbation (including negative controls)
+            pos_sameby = [f"Metadata_{gene_col}"]
             pos_diffby = []
             neg_sameby = []
-            neg_diffby = [f"Metadata_{gene_col}", "Metadata_reference_index"]
+            neg_diffby = [f"Metadata_{gene_col}"]
 
             metadata = df_distinctiveness.filter(regex="^Metadata")
             profiles = df_distinctiveness.filter(regex="^(?!Metadata)").values
