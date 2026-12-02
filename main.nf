@@ -234,7 +234,7 @@ process MARIMO {
     script:
     """
     cd ${params.recipe_dir}
-    python ${params.recipe_dir}/scripts/8.explore.py ${defaults_config} ${experiment_config}
+    python ${params.recipe_dir}/scripts/8.prep-marimo.py ${defaults_config} ${experiment_config}
     """
 }
 
