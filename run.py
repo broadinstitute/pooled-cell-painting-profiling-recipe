@@ -139,6 +139,6 @@ if __name__ == "__main__":
             print(f"Step 8.prep-marimo failed unexpectedly")
             sys.exit(1)
         p = subprocess.Popen(
-                            ["uvx", "marimo", "run", "--sandbox", os.path.join(defaults_config["directory_structure"]["root"], "QC", "marimo", "8.1.make_qc_report.py")],
+                            ["pixi", "exec", "marimo", "run", "--sandbox=pixi", os.path.join(defaults_config["directory_structure"]["root"], "QC", "marimo", "8.1.make_qc_report.py")],
                         )
         p.communicate()

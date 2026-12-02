@@ -96,9 +96,9 @@ def prep_marimo(path_to_defaults_config, path_to_experiment_config):
     shutil.copy(os.path.join(recipe_path, 'scripts','8.1.make_qc_report.py'), os.path.join(marimo_root,'8.1.make_qc_report.py'))
 
     for data_set in data_sets:
-        cmd = ["uvx", "marimo", "export", "html", os.path.join(marimo_root,'8.1.make_qc_report.py'),
+        cmd = ["pixi", "exec", "marimo", "export", "html", os.path.join(marimo_root,'8.1.make_qc_report.py'),
                "--no-include-code", "-o", os.path.join(qc_root, f"QC_Report_Dataset_{data_set}.html"),
-               "--sandbox", "--", "--experiment", data_set, "--interactive", "False"]
+               "--sandbox=pixi", "--", "--experiment", data_set, "--interactive", "False"]
 
         p = subprocess.Popen(
                     cmd,
