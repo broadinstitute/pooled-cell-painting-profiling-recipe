@@ -24,6 +24,9 @@ project:
         - file: 6.feature-select.md
         - file: 7.explore.md
         - file: 8.prep-marimo.md
+    - title: Other Scripts
+      children:
+        - file: single_cell_viz.md
 site:
   template: book-theme
   options:

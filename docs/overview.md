@@ -23,8 +23,7 @@ Example datasets for use with this workflow can be found on the [Cell Painting G
 | 5 | [Normalize](5.normalize.md) | Per-plate normalization |
 | 6 | [Feature select](6.feature-select.md) | Remove uninformative features |
 | 7 | [Explore](7.explore.md) | UMAPs, heatmaps, and mAP of the final profiles |
-| 8 | [Prep Marimo](8.prep-marimo.md) |  |
-| 8.1 | [Make QC Report](8.1.make-qc-report.md) |  |
+| 8 | [Prep Marimo](8.prep-marimo.md) | Static and interactive final QC reports (`8.1.make_qc_report.py` is the marimo notebook it builds) |
 
 Each step is configured with the [configuration files](configs.md) and can be turned on or off with the `perform_*` flags in `experiment.json`.
 Each step reads outputs of the preceding step(s), so steps can be re-run individually.
@@ -37,9 +36,9 @@ Outputs are written under `directory_structure: root` (default `data/`) in `defa
 ```text
 root/
 ├── data_exploration/    step 7: UMAPs, heatmaps, mAP, radar plots, single cell figures
-├── logs /               all steps: logs for all steps, timestamped copy of configs used
+├── logs/                all steps: logs for all steps, timestamped copy of configs used
 ├── profiles/            steps 4-6: aggregated, normalized, feature selected profiles
-├── QC                   step 8: static and interactive final QC reports
+├── QC/                  step 8: static and interactive final QC reports
 ├── SBS/                 steps 1 and 2: per-site processed SBS data
 ├── single_cell/         steps 0, 2, 5: single-cell data, alignments
 ├── summary_data/        steps 0-3: tables and lists of sites
@@ -56,3 +55,7 @@ The file logs progress information, warnings, and uncaught exceptions.
 
 Steps 0-4 tolerate sites that fail to load.
 Each of these steps has an `allowed_skips` setting in `defaults.yaml`; once that many sites have been skipped because of errors the step stops with an error.
+
+## Other scripts
+
+The script for creating single cell figures can be run independently. See [Single Cell Visualization](single_cell_viz.md)

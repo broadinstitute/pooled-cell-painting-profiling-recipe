@@ -1,6 +1,7 @@
 # Pooled Morphological Profiling Workflow
 
 A step-by-step data processing pipeline for pooled morphological profiling (including Cell Painting) data.
+See [full documentation](https://broadinstitute.github.io/pooled-cell-painting-profiling-recipe/) for more information.
 
 ## Overview
 
@@ -33,6 +34,10 @@ Normalizes all profiles on a per-plate basis using Pycytominer.
 6. [Feature selection](scripts/6.feature-select.py).
 Performs feature selection on normalized profiles using Pycytominer.
 7. [Explore](scripts/7.explore.py).
-Performs preliminary exploration of biological relationships in the profiles output by the recipe.
+Performs preliminary hit calling, exploration of biological relationships, and per-gene and per-guide exploration in the profiles output by the recipe.
 8. [Marimo](scripts/8.prep-marimo.py).
 Generates comprehensive QC reports (static and interactive).
+
+### Single Cell Visualization
+
+Includes code for making a figure of cell crops of representative or random cells for any gene or guide.

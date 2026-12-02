@@ -55,6 +55,10 @@ To use custom configuration file locations:
 pixi run nextflow run main.nf --defaults-config path/to/defaults.yaml --experiment-config path/to/experiment.json
 ```
 
+Step 8 (`perform_marimo`) builds the QC reports under `QC/` but, unlike `run.py`, Nextflow does not launch the interactive notebook afterwards.
+Open it yourself as described in [Prep Marimo](8.prep-marimo.md).
+Step 8 needs [`uv`](https://docs.astral.sh/uv/) installed on the machine, which the Docker image does not include.
+
 ### Run Nextflow with Docker
 
 Instead of installing the pixi environment locally, you can run every step inside a Docker container built from the same `pixi.toml` and `pixi.lock`.
