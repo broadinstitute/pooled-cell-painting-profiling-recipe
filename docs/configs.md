@@ -68,11 +68,13 @@ e.g. `{"Barcode":{"n":12,"namecol":"Gene"}}`
 Options are `simple`, `simple_T7`, `simple_plus`, `multiples_T7`, and `multiples_T7_permissive`.
 `multiples_T7` and `multiples_T7_permissive` are the only methods compatible with multiple-segment libraries (and require one).
 Methods and the categories they produce are defined in [utils/cell_quality_utils.py](https://github.com/broadinstitute/pooled-cell-painting-profiling-recipe/blob/master/utils/cell_quality_utils.py). \
-e.g. `"multiples_T7"`
+`multiples_T7` is meant for `process_SBS: spot_quality_method: simple`, and `multiples_T7_permissive` for `ignore_short_barcode` (the default in `defaults.yaml`).
+Step 1 warns if you pair them the other way. \
+e.g. `"multiples_T7_permissive"`
 
 `keep_cell_qualities`: A list of the cell quality category names (as produced by `cell_quality_method`) to keep in the single-cell data in step 2.
 Cells in other categories are dropped before aggregation. \
-e.g. for `multiples_T7`: `["Perfect","Good"]`; for `simple_T7`: `["Perfect","Great"]`
+e.g. for `multiples_T7` or `multiples_T7_permissive`: `["Perfect","Good"]`; for `simple_T7`: `["Perfect","Great"]`
 
 ### Running
 

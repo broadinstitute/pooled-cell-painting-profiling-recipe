@@ -1,30 +1,8 @@
 """
-Functions to determine cell quality TODO add for multiple-barcode methods
+Functions to determine cell quality.
 
-# Method: Simple
-1 - Perfect Cell
-  * This cell has a single or multiple of the same barcodes mapped, all with 100% score
-2 - Great Cell
-  * This cell has multiple of the same barcodes mapped
-  * An average score less than 100%
-3 - Imperfect Cell
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode also has the most number of barcodes
-4 - Bad Cell
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode has fewer spots than any other barcode assigned to the cell
-
-# Method: Simple Plus
-1 - Perfect Cell (same as Simple)
-2 - Great Cell (same as Simple)
-3 - Imperfect High
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode has a 100% score and also has the most number of barcodes
-4 - Imperfect Low
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode has <100% score and also has the most number of barcodes
-5 - Bad Cell (same as Simple)
-
+Each categorization method is described in the docstring of its function below and more details are in docs/1.2.cell-calling.md.
+Category names and indices for each method are in get_cell_quality_dict.
 """
 
 import pandas as pd
@@ -248,6 +226,20 @@ def filter_to_top_BC(SBS_df, parent_compartment, SBS_score_col_mean):
 def simple_categorize(
     parent_cell, score_col, avg_col="mean", count_col="count", SBScycles=12
 ):
+    """Method: simple. Written for SBS methods that produce many SBS foci/cell.
+
+    1 - Perfect Cell
+      * This cell has a single or multiple of the same barcodes mapped, all with 100% score
+    2 - Great Cell
+      * This cell has multiple of the same barcodes mapped
+      * An average score less than 100%
+    3 - Imperfect Cell
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode also has the most number of barcodes
+    4 - Bad Cell
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode has fewer spots than any other barcode assigned to the cell
+    """
     if not isinstance(score_col, str):
         print(f"simple_categorize method incompatible with matching multiple barcodes")
         sys.exit(1)
@@ -299,6 +291,19 @@ def simple_categorize(
 
 
 def simple_T7_categorize(parent_cell, score_col, avg_col="mean", SBScycles=12):
+    """Method: simple_T7. Written for SBS methods that produce median of 1 SBS focus/cell.
+
+    1 - Perfect
+      * One barcode in the cell, with a score of 1
+    2 - Great
+      * One barcode in the cell, imperfect but off-by-one ((SBScycles - 1) / SBScycles) or better
+    3 - Imperfect_LowConfidence
+      * One barcode in the cell, worse than off-by-one
+    4 - Imperfect_Multiples
+      * Multiple barcodes, one is perfect and all the others are worse than off-by-one
+    5 - Bad
+      * All other cells with multiple barcodes
+    """
     if not isinstance(score_col, str):
         print(f"simple_T7_categorize method incompatible with matching multiple barcodes")
         sys.exit(1)
@@ -317,7 +322,7 @@ def simple_T7_categorize(parent_cell, score_col, avg_col="mean", SBScycles=12):
         if max_score == 1:
             score = 1
         # If the call/s in the cell have average score of off-by-one or better then Cell is "Great"
-        elif ham1score >= max_score < 1:
+        elif max_score >= ham1score:
             score = 2
         # If the call/s are on average worse than off-by-one then the Cell is "Imperfect_LowConfidence"
         else:
@@ -339,6 +344,18 @@ def simple_T7_categorize(parent_cell, score_col, avg_col="mean", SBScycles=12):
 def simple_plus_categorize(
     parent_cell, score_col, avg_col="mean", count_col="count", SBScycles=12
 ):
+    """Method: simple_plus. Like simple, but splits Imperfect by the top barcode's score.
+
+    1 - Perfect Cell (same as Simple)
+    2 - Great Cell (same as Simple)
+    3 - Imperfect High
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode has a 100% score and also has the most number of barcodes
+    4 - Imperfect Low
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode has <100% score and also has the most number of barcodes
+    5 - Bad Cell (same as Simple)
+    """
     if not isinstance(score_col, str):
         print(f"simple_plus_categorize method incompatible with matching multiple barcodes")
         sys.exit(1)
@@ -382,7 +399,14 @@ def simple_plus_categorize(
     return score
 
 def multiples_T7_categorize(parent_cell,gene_col1):
-    # Written for SBS methods that produce median of 1 SBS focus/cell AND have multiple barcodes (iBARs)
+    """Method: multiples_T7. Written for SBS methods that produce median of 1 SBS focus/cell
+    AND have multiple barcodes (iBARs). Uses the Spot_Category of "simple" spot quality.
+
+    1 - Perfect: all spots call the same gene and all are Perfect
+    2 - Good: all spots call the same gene; spots are Perfect or Good
+    3 - Acceptable: all spots call the same gene; spots are Perfect, Good or Acceptable
+    4 - Bad: spots call different genes, or any spot is worse than Acceptable (including Recombinant)
+    """
 
     # TODO this should be abstracted more
     if parent_cell[gene_col1].nunique() == 1:

@@ -17,6 +17,9 @@ project:
       children:
         - file: 0.image-qc.md
         - file: 1.process-SBS.md
+          children:
+            - file: 1.1.barcode-calling.md
+            - file: 1.2.cell-calling.md
         - file: 2.merge-single-cells.md
         - file: 3.summarize-SBS.md
         - file: 4.aggregate.md

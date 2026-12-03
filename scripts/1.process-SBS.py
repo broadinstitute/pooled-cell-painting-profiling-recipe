@@ -118,6 +118,16 @@ def process_SBS(path_to_defaults_config, path_to_experiment_config):
         category_class_name=cell_quality_column,
     )
 
+    expected_spot_method = {
+        "multiples_T7": "simple",
+        "multiples_T7_permissive": "ignore_short_barcode",
+    }.get(cell_quality_method)
+    if expected_spot_method and spot_quality_method != expected_spot_method:
+        printandlog(
+            f"cell_quality_method '{cell_quality_method}' is designed for spot_quality_method '{expected_spot_method}' but '{spot_quality_method}' is set in defaults.yaml.",
+            type="warning",
+        )
+
     if len(library_structure) > 1:
         printandlog(
             "Dropping specific barcodes not currently supported for multiple library segments. Skipping barcode dropping."
