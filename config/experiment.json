@@ -8,13 +8,13 @@
 "control_genes":["negcon","empty_vector"],
 "poscon_genes":[],
 "drop_barcodes":["AAAATTTTCCCCGGGG"],
-"_commenton_data_sets":"{SETNAME:{BATCH:{PLATE:[WELL1,WELL2]}}}",
+"_commenton_data_sets":"{SETNAME:{BATCH:{PLATE:[WELL1,WELL2]}}} ; SETNAME should not be a number (ie '12K' is fine, 12000' is not)",
 "data_sets":{"Untreated":{"20210422_6W_CP257":{"CP257A":["Well1"]}}},
 "_commenton_compartments": "List compartments in experiment. First in list should be experimental unit and Parent object for Foci e.g. Cells",
 "_commenton_compartments2": "All compartments must have a Parent or Child relationship to the experimental unit so that cell_id_cols (default ImageNumber and ObjectNumber) can be used to merge them.",
 "compartments":["Cells","Nuclei","Cytoplasm"],
-"cell_quality_method":"multiples_T7",
-"keep_cell_qualities":["Perfect","Great"],
+"cell_quality_method":"multiples_T7_permissive",
+"keep_cell_qualities":["Perfect","Good"],
 "_commenton_library": "match_to_library:true if barcode calls need to happen in recipe. match_to_library:false if matching happened during image analyis.",
 "_commenton_library2": "library_structure is dictionary where keys are columns to match, in order. Values are {n: length to match, namecol: column with names to match}.",
 "_commenton_library3": "_location ignored if match_to_library:false.",
@@ -29,5 +29,9 @@
 "perform_aggregate":true,
 "perform_normalize":true,
 "perform_feature_select":true,
-"perform_explore":true
+"perform_explore":true,
+"perform_marimo":false,
+"perform_single_cell_vis":false,
+"qc_report_loc":"/Users/eweisbar/Desktop/qc_reports/",
+"load_data_loc":"/Users/eweisbar/Desktop/parent_folder/load_data_csv"
 }

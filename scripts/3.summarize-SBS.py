@@ -29,15 +29,6 @@ from cell_quality_utils import get_cell_quality_dict
 from barcode_calling_utils import get_spot_quality_dict
 from plotting_utils import make_loc_df, make_plate_layout_plots
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "3.summarize-SBS.log"),
-    level=logging.INFO,
-)
-
 
 def printandlog(msg, type="info"):
     print(msg)
@@ -95,7 +86,7 @@ def make_summary_graph(df, id_var, categories, outpath, object):
         (
             so.Plot(melt, x=variable, y="value", color=variable)
             .facet(col=id_var, wrap=wrap)
-            .add(so.Bar(alpha=1))
+            .add(so.Bar(alpha=1),so.Stack())
             .label(x="", y=f"{object} count", color=f"{object} Quality")
             .layout(engine="constrained")
             .on(fig)
@@ -144,7 +135,7 @@ def fail_site(plate_well_site_folder, file, allowed_skip_counter, allowed_skips)
 
 
 def summarize_SBS(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Started 3.summarize-SBS.")
+    print("Started 3.summarize-SBS.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -168,6 +159,15 @@ def summarize_SBS(path_to_defaults_config, path_to_experiment_config):
     ]
     cell_quality_dict = get_cell_quality_dict(cell_quality_method)
     spot_quality_dict = get_spot_quality_dict(spot_quality_method)
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "3.summarize-SBS.log"),
+        level=logging.INFO,
+    )
 
     outdir_data = os.path.join(out_root, data_folder)
     if not os.path.exists(outdir_data):
@@ -419,7 +419,7 @@ def summarize_SBS(path_to_defaults_config, path_to_experiment_config):
     # Create summary data stats
     ratio_df = ratio_df.reset_index()
     for data_set_name in data_sets.keys():
-        df_sum = stats_df.loc[stats_df['Metadata_Dataset_Split']==data_set_name][[x for x in stats_df.columns if 'percent' not in x]].groupby("Metadata_Dataset_Split").sum().reset_index()
+        df_sum = stats_df.loc[stats_df['Metadata_Dataset_Split']==data_set_name][[x for x in stats_df.columns if 'percent' not in x]].groupby("Metadata_Dataset_Split").sum(numeric_only=True).reset_index()
         df_pct = stats_df.loc[stats_df['Metadata_Dataset_Split']==data_set_name][[x for x in stats_df.columns if 'percent' in x]+["Metadata_Dataset_Split"]].groupby("Metadata_Dataset_Split").mean().reset_index()
         df = pd.concat([df_sum[[x for x in df_sum.columns if "Metadata" not in x]], df_pct[[x for x in df_pct.columns if "Metadata" not in x]]], axis=1).iloc[0]
         df['num_empty_cells'] = ratio_df.loc[ratio_df['Metadata_Dataset_Split']==data_set_name]['Empty'].sum()
@@ -433,7 +433,6 @@ def summarize_SBS(path_to_defaults_config, path_to_experiment_config):
             df[k] = v
         df.to_json(
             os.path.join(outdir_data, f"Data_Stats_{data_set_name}.json"),
-            index=False,
             indent=4,
         )
     df_sum = stats_df[[x for x in stats_df.columns if 'percent' not in x if 'Metadata' not in x]].sum()

@@ -5,7 +5,7 @@ import yaml
 import json
 import subprocess
 
-from utils.io_utils import load_configs
+from utils.io_utils import load_configs, copy_configs_to_logs
 
 
 def check_experiment_config(experiment_config):
@@ -56,6 +56,7 @@ if __name__ == "__main__":
 
     defaults_config, experiment_config = load_configs(args.defaults_config_path, args.experiment_config_path)
     check_experiment_config(experiment_config)
+    copy_configs_to_logs(args.defaults_config_path, args.experiment_config_path)
 
     if experiment_config['perform_process_qc']:
         p = subprocess.Popen(
@@ -128,3 +129,16 @@ if __name__ == "__main__":
         if p.returncode != 0:
             print(f"Step 7.explore failed unexpectedly")
             sys.exit(1)
+
+    if experiment_config['perform_marimo']:
+        p = subprocess.Popen(
+                    ["python", os.path.join(script_location, "8.prep-marimo.py"),args.defaults_config_path, args.experiment_config_path],
+                )
+        p.communicate()
+        if p.returncode != 0:
+            print(f"Step 8.prep-marimo failed unexpectedly")
+            sys.exit(1)
+        p = subprocess.Popen(
+                            ["pixi", "exec", "marimo", "run", "--sandbox=pixi", os.path.join(defaults_config["directory_structure"]["root"], "QC", "marimo", "8.1.make_qc_report.py")],
+                        )
+        p.communicate()

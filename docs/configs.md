@@ -28,6 +28,7 @@ If all of your data should be processed together, define a single data set that 
 If you would like to process different parts of your data separately (for example, different wells received a different drug co-treatment), define multiple data sets. \
 e.g. single set: `{"Experiment1":{"Batch1":{"Plate1":["A01","A02","A03"]}}}` \
 e.g. multiple sets: `{"Untreated":{"20210422_6W_CP257":{"CP257A":["Well1","Well2"]}},"Drug_Treated":{"20210422_6W_CP257":{"CP257A":["Well3","Well4"]}}}`
+Dataset names should not be resolvable to numbers - "12k" is fine but "12" will result in an error.
 
 `compartments`: A list of the cellular compartments that were measured in CellProfiler and should be included in the profiling.
 The first compartment in the list must be the experimental unit (usually `Cells`) and must be the parent object for the SBS Foci.
@@ -59,19 +60,21 @@ e.g. `["AAAATTTTCCCCGGGG"]`
 Barcode calls are split into consecutive segments of length `n`, one per key.
 Use a single key for a single-barcode library, or multiple keys for libraries with multiple barcodes per construct (e.g. dual guides). \
 e.g. `{"iBAR_2":{"n":7,"namecol":"target_symbol"},"iBAR_1":{"n":5,"namecol":"target_symbol"}}` \
-e.g. `{"Barcode":{"n":12,"namecol":"Gene"}}}`
+e.g. `{"Barcode":{"n":12,"namecol":"Gene"}}`
 
 `library_location`: Path to the barcode library .csv. Must contain every key of `library_structure` as a column, as well as each `namecol`.
 
 `cell_quality_method`: The method used to determine the quality of each cell's barcode assignment.
-Options are `simple`, `simple_T7`, `simple_plus`, and `multiples_T7`.
-`multiples_T7` is the only method compatible with multiple-segment libraries.
+Options are `simple`, `simple_T7`, `simple_plus`, `multiples_T7`, and `multiples_T7_permissive`.
+`multiples_T7` and `multiples_T7_permissive` are the only methods compatible with multiple-segment libraries (and require one).
 Methods and the categories they produce are defined in [utils/cell_quality_utils.py](https://github.com/broadinstitute/pooled-cell-painting-profiling-recipe/blob/master/utils/cell_quality_utils.py). \
-e.g. `"multiples_T7"`
+`multiples_T7` is meant for `process_SBS: spot_quality_method: simple`, and `multiples_T7_permissive` for `ignore_short_barcode` (the default in `defaults.yaml`).
+Step 1 warns if you pair them the other way. \
+e.g. `"multiples_T7_permissive"`
 
 `keep_cell_qualities`: A list of the cell quality category names (as produced by `cell_quality_method`) to keep in the single-cell data in step 2.
 Cells in other categories are dropped before aggregation. \
-e.g. for `multiples_T7`: `["Perfect","Good"]`; for `simple_T7`: `["Perfect","Great"]`
+e.g. for `multiples_T7` or `multiples_T7_permissive`: `["Perfect","Good"]`; for `simple_T7`: `["Perfect","Great"]`
 
 ### Running
 
@@ -79,9 +82,21 @@ e.g. for `multiples_T7`: `["Perfect","Good"]`; for `simple_T7`: `["Perfect","Gre
 Note that this is only respected by `1.process-SBS.py` and `2.merge-single-cells.py`. \
 e.g. `true` or `false`
 
-`perform_process_qc`, `perform_process_SBS`, `perform_process_single_cells`, `perform_summarize_SBS`, `perform_aggregate`, `perform_normalize`, `perform_feature_select`, `perform_explore`: Should steps 0 through 7 (respectively) be performed?
+`perform_process_qc`, `perform_process_SBS`, `perform_process_single_cells`, `perform_summarize_SBS`, `perform_aggregate`, `perform_normalize`, `perform_feature_select`, `perform_explore`, `perform_marimo`: Should steps 0 through 8 (respectively) be performed?
+Include all of them (including `perform_marimo`) in the file.
 This allows skipping of steps that have already been completed. \
 e.g. `true` or `false`
+
+`perform_single_cell_vis`: Optional (defaults to `false`). In step 7, should representative cell visualization be created?
+Requires `load_data_loc` and `normalize: output_bygene: true`.
+
+`load_data_loc`: Only used if `perform_single_cell_vis` is `true`. Location of the load_data CSVs used to pull images for single cell figures. \
+e.g. `"/Users/me/Desktop/demo/load_data_csv"`
+
+`qc_report_loc`: Only used by step 8 (`perform_marimo`). Parent folder of the image-analysis QC images (.png, e.g. illumination correction montages, barcoding bias, alignment plots) to include in the final QC report.
+Only images whose path contains one of your plate names are used.
+The reports and notebook themselves are written to `QC/` under `root`. \
+e.g. `"/Users/me/Desktop/qc_reports/"`
 
 ## defaults.yaml
 
@@ -162,7 +177,7 @@ Channel names must appear in the `Correlation_Correlation_` column of `Image.csv
 `foci_cols`: A list of the columns that contain the barcode that was called/assigned to a given SBS focus (listed first) and its corresponding gene or ID.
 
 `spot_quality_method`: The method used to categorize the quality of individual spots when the library has multiple segments.
-Currently only `simple` is supported.
+Options are `simple` and `ignore_short_barcode` (default).
 
 #### single_cell
 
@@ -229,6 +244,8 @@ See Pycytominer documentation for more information.
 If set to the string `infer`, Pycytominer will infer the features list instead of needing an explicit list passed.
 See Pycytominer documentation for more information.
 Note that Pycytominer assumes standard Cell Painting compartments of `Cell`, `Cytoplasm`, and `Nucleus`.
+
+`gct`: Boolean indicating whether to also write each feature selected profile as a `.gct` file.
 
 `na_cutoff`: The proportion of missing values in a column to tolerate before removing.
 

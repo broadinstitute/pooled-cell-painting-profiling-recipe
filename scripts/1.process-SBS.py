@@ -29,16 +29,6 @@ from io_utils import (
 from cell_quality_utils import CellQuality
 
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "1.process-SBS.log"),
-    level=logging.INFO,
-)
-
-
 def printandlog(msg, type="info"):
     print(msg)
     if type == "warning":
@@ -77,7 +67,7 @@ def fail_site(plate_well_site_folder, file, allowed_skip_counter, allowed_skips)
 
 
 def process_SBS(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Started 1.process-SBS.")
+    print("Started 1.process-SBS.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -113,11 +103,30 @@ def process_SBS(path_to_defaults_config, path_to_experiment_config):
         "spot_quality_method"
     ]
 
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "1.process-SBS.log"),
+        level=logging.INFO,
+    )
+
     cell_quality = CellQuality(
         cell_quality_method,
         category_col_index=cell_quality_index,
         category_class_name=cell_quality_column,
     )
+
+    expected_spot_method = {
+        "multiples_T7": "simple",
+        "multiples_T7_permissive": "ignore_short_barcode",
+    }.get(cell_quality_method)
+    if expected_spot_method and spot_quality_method != expected_spot_method:
+        printandlog(
+            f"cell_quality_method '{cell_quality_method}' is designed for spot_quality_method '{expected_spot_method}' but '{spot_quality_method}' is set in defaults.yaml.",
+            type="warning",
+        )
 
     if len(library_structure) > 1:
         printandlog(
@@ -213,7 +222,7 @@ def process_SBS(path_to_defaults_config, path_to_experiment_config):
                             foci_file = find_file_with_suffix(
                                 foci_folder,
                                 "Foci.csv",
-                                exclude_suffix="BarcodeFoci.csv",
+                                exclude_suffix=["BarcodeFoci.csv", "PreFoci.csv"],
                             )
                             relationship_foci_file = os.path.join(
                                 file_location,

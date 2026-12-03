@@ -36,16 +36,6 @@ from io_utils import (
 )
 from plotting_utils import make_loc_df, make_plate_layout_plots, apply_margin_titles
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "0.image-qc.log"),
-    level=logging.INFO,
-)
-
-
 def printandlog(msg, type="info"):
     print(msg)
     if type == "warning":
@@ -206,7 +196,7 @@ def infer_pheno_chans(image_df_columns):
 
 
 def process_qc(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Started 0.image-qc.")
+    print("Started 0.image-qc.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -224,6 +214,15 @@ def process_qc(path_to_defaults_config, path_to_experiment_config):
     allowed_skips = defaults_config["process"]["qc"]["allowed_skips"]
     infer_empty_sites = defaults_config["process"]["qc"]["infer_empty_sites"]
     stack_alignment_chans = defaults_config["process"]["qc"]["stack_alignment_chans"]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "0.image-qc.log"),
+        level=logging.INFO,
+    )
 
     outdir_figs = os.path.join(out_root, figures_folder)
     if not os.path.exists(outdir_figs):
@@ -405,33 +404,46 @@ def process_qc(path_to_defaults_config, path_to_experiment_config):
 
         # Plot confluent regions plate layout visualization
         try:
-            outpath = os.path.join(
-                outdir_figs, f"plate_layout_percent_confluent_{data_set_name}.png"
+            if not (images_df["Math_PercentConfluent"] > 0).any():
+                printandlog(
+                    f"Skipped confluent regions plot for {data_set_name} because there were no confluent regions"
+                )
+            else:
+                outpath = os.path.join(
+                    outdir_figs, f"plate_layout_percent_confluent_{data_set_name}.png"
+                )
+                make_plate_layout_plots(
+                    images_df, "Math_PercentConfluent", "Percent Confluent Regions", outpath, legend=True
+                )
+        except Exception as e:
+            printandlog(
+                f"Failed to create confluent regions plot for {data_set_name}: {e!r}"
             )
-            make_plate_layout_plots(
-                images_df, "Math_PercentConfluent", "Percent Confluent Regions", outpath
-            )
-        except:
-            printandlog(f"Failed to create confluent regions plot for {data_set_name}")
 
         # Plot image stack alignment plate layout visualization
         try:
             outpath = os.path.join(
                 outdir_figs, f"plate_layout_image_stack_alignment_{data_set_name}.png"
             )
-            stack_alignment_col = [
+            stack_alignment_cols = [
                 x for x in images_df.columns if "Correlation_Correlation_" in x
-            ][0]
-            make_plate_layout_plots(
-                images_df,
-                stack_alignment_col,
-                "Correlation between SBS and Phenotyping",
-                outpath,
-                legend=True,
-            )
-        except:
+            ]
+            if not stack_alignment_cols:
+                printandlog(
+                    f"No correlations measured between {stack_alignment_chans} found. Skipping image stack alignment plot for {data_set_name}."
+                )
+            else:
+                stack_alignment_col = stack_alignment_cols[0]
+                make_plate_layout_plots(
+                    images_df,
+                    stack_alignment_col,
+                    "Correlation between SBS and Phenotyping",
+                    outpath,
+                    legend=True,
+                )
+        except Exception as e:
             printandlog(
-                f"Failed to create image stack alignment plot for {data_set_name}"
+                f"Failed to create image stack alignment plot for {data_set_name}: {e!r}"
             )
 
         # Plot compartment thresholds plate layout visualization

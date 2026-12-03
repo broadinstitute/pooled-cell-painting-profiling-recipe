@@ -17,8 +17,10 @@ params.defaults_config   = "config/defaults.yaml"
 params.experiment_config = "config/experiment.json"
 params.recipe_dir        = "${projectDir}"
 
-def defaultsConfig   = file(params.defaults_config).toAbsolutePath()
-def experimentConfig = file(params.experiment_config).toAbsolutePath()
+// Accept both --experiment-config (matches run.py) and --experiment_config.
+// Nextflow converts a dashed CLI flag to camelCase (params.experimentConfig).
+def defaultsConfig   = file(params.defaultsConfig   ?: params.defaults_config).toAbsolutePath()
+def experimentConfig = file(params.experimentConfig ?: params.experiment_config).toAbsolutePath()
 
 if (!defaultsConfig.exists()) {
     exit 1, "Defaults config not found: ${defaultsConfig}"
@@ -45,6 +47,25 @@ if (experiment.match_to_library && experiment.library_location) {
     mountDirs << file(experiment.library_location).toAbsolutePath().parent.toString()
 }
 def dockerMounts = mountDirs.collect { "-v ${it}:${it}" }.join(' ')
+
+process COPY_CONFIGS {
+    tag "copy-configs"
+    containerOptions dockerMounts
+
+    input:
+    val ready
+    val defaults_config
+    val experiment_config
+
+    output:
+    val true
+
+    script:
+    """
+    cd ${params.recipe_dir}
+    python ${params.recipe_dir}/scripts/copy_configs.py ${defaults_config} ${experiment_config}
+    """
+}
 
 process IMAGE_QC {
     tag "0.image-qc"
@@ -198,11 +219,31 @@ process EXPLORE {
     """
 }
 
+process MARIMO {
+    tag "8.prep-marimo.py"
+    containerOptions dockerMounts
+
+    input:
+    val ready
+    val defaults_config
+    val experiment_config
+
+    output:
+    val true
+
+    script:
+    """
+    cd ${params.recipe_dir}
+    python ${params.recipe_dir}/scripts/8.prep-marimo.py ${defaults_config} ${experiment_config}
+    """
+}
+
+
 workflow {
     def defaults_config   = defaultsConfig.toString()
     def experiment_config = experimentConfig.toString()
 
-    def ready = Channel.value(true)
+    def ready = COPY_CONFIGS(Channel.value(true), defaults_config, experiment_config)
 
     if (experiment.perform_process_qc) {
         ready = IMAGE_QC(ready, defaults_config, experiment_config)
@@ -227,5 +268,8 @@ workflow {
     }
     if (experiment.perform_explore) {
         ready = EXPLORE(ready, defaults_config, experiment_config)
+    }
+    if (experiment.perform_marimo) {
+        ready = MARIMO(ready, defaults_config, experiment_config)
     }
 }

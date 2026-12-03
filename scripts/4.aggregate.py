@@ -24,15 +24,6 @@ from io_utils import (
     site_folders_for_plate,
 )
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "4.aggregate.log"),
-    level=logging.INFO,
-)
-
 
 def handle_excepthook(exc_type, exc_value, exc_traceback):
     logging.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
@@ -72,7 +63,7 @@ def fail_site(plate_well_site_folder, file, allowed_skip_counter, allowed_skips)
 
 
 def aggregate(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Starting 4.aggregate.")
+    print("Starting 4.aggregate.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -93,6 +84,15 @@ def aggregate(path_to_defaults_config, path_to_experiment_config):
     allowed_skips = defaults_config["process"]["aggregate"]["allowed_skips"]
     operation = defaults_config["process"]["aggregate"]["operation"]
     features = defaults_config["process"]["aggregate"]["features"]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "4.aggregate.log"),
+        level=logging.INFO,
+    )
 
     outdir_data = os.path.join(out_root, data_folder)
     profiles_out = os.path.join(out_root, profiles)
@@ -157,6 +157,9 @@ def aggregate(path_to_defaults_config, path_to_experiment_config):
                 operation=operation,
                 compute_object_count = True,
             )
+
+            aggregate_df = aggregate_df.query('Metadata_Barcode_MatchedTo_GeneCode != "Unmatched"')
+
             aggregate_df = aggregate_df.assign(
                         Metadata_Batch=batch,
                         Metadata_Plate=plate,
@@ -182,6 +185,9 @@ def aggregate(path_to_defaults_config, path_to_experiment_config):
                 operation=operation,
                 compute_object_count = True,
             )
+
+            aggregate_df = aggregate_df.query('Metadata_Barcode_MatchedTo_GeneCode != "Unmatched"')
+
             aggregate_df = aggregate_df.assign(
                         Metadata_Batch=batch,
                         Metadata_Plate=plate,

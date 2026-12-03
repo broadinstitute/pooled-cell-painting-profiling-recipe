@@ -1,30 +1,8 @@
 """
-Functions to determine cell quality
+Functions to determine cell quality.
 
-# Method: Simple
-1 - Perfect Cell
-  * This cell has a single or multiple of the same barcodes mapped, all with 100% score
-2 - Great Cell
-  * This cell has multiple of the same barcodes mapped
-  * An average score less than 100%
-3 - Imperfect Cell
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode also has the most number of barcodes
-4 - Bad Cell
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode has fewer spots than any other barcode assigned to the cell
-
-# Method: Simple Plus
-1 - Perfect Cell (same as Simple)
-2 - Great Cell (same as Simple)
-3 - Imperfect High
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode has a 100% score and also has the most number of barcodes
-4 - Imperfect Low
-  * This cell has many different barcodes mapped with various scores
-  * The top scoring barcode has <100% score and also has the most number of barcodes
-5 - Bad Cell (same as Simple)
-
+Each categorization method is described in the docstring of its function below and more details are in docs/1.2.cell-calling.md.
+Category names and indices for each method are in get_cell_quality_dict.
 """
 
 import pandas as pd
@@ -56,6 +34,8 @@ class CellQuality:
             self.categorize = simple_plus_categorize
         elif self.method == "multiples_T7":
             self.categorize = multiples_T7_categorize
+        elif self.method =="multiples_T7_permissive":
+            self.categorize = multiples_T7_permissive_categorize
 
         category_dict = get_cell_quality_dict(self.method)
         self.category_df = (
@@ -67,13 +47,13 @@ class CellQuality:
 
     def assign_cell_quality(self, assigned_spot_df, parent_col, score_col, gene_col, barcode_col, SBScycles=12, match_to_library=False, library_structure=None):
         multiple_barcodes = library_structure is not None and len(library_structure) > 1
-        if multiple_barcodes and self.method != "multiples_T7":
+        if multiple_barcodes and self.method not in ["multiples_T7", "multiples_T7_permissive"]:
             raise ValueError(
-                f"Cell quality method '{self.method}' is incompatible with matching multiple barcodes. Use 'multiples_T7'."
+                f"Cell quality method '{self.method}' is incompatible with matching multiple barcodes. Use 'multiples_T7' or 'multiples_T7_permissive'."
             )
-        if not multiple_barcodes and self.method == "multiples_T7":
+        if not multiple_barcodes and self.method in ["multiples_T7", "multiples_T7_permissive"]:
             raise ValueError(
-                "Cell quality method 'multiples_T7' requires matching multiple barcodes (library_structure with more than one entry)."
+                "Cell quality methods 'multiples_T7' and 'mutliples_T7_permissive' requires matching multiple barcodes (library_structure with more than one entry)."
             )
         if multiple_barcodes:
             crispr_barcode_gene_dict = {}
@@ -96,20 +76,42 @@ class CellQuality:
             # Assign a consensus barcode and gene if iBARs match
             assigned_spot_df['Barcode_MatchedTo_Barcode'] = "Unmatched" #TODO abstract col name
             assigned_spot_df['Barcode_MatchedTo_GeneCode'] = "Unmatched"
-            assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, "Barcode_MatchedTo_GeneCode"] = assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, cols_to_match[0]]
-            assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, "Barcode_MatchedTo_Barcode"] = assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, cols_to_match[0].replace("GeneCode","Barcode")]
-            quality_df = (
-                pd.DataFrame(
-                    assigned_spot_df.groupby(parent_col).apply(
-                        lambda x: self.categorize(x, cols_to_match[1]),
-                        include_groups=False,
-                    ),
-                    columns=[self.category_col_index],
-                )
-                .reset_index()
-                .merge(crispr_barcode_gene_df, on=parent_col)
-                .merge(assigned_spot_df[[parent_col, "Barcode_MatchedTo_Barcode", "Barcode_MatchedTo_GeneCode"]], on=parent_col)
-            ).assign(Quality_Method=self.method)
+            if self.method == "multiples_T7":
+                # Assign a consensus barcode and gene if iBARs match 
+                assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, "Barcode_MatchedTo_GeneCode"] = assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, cols_to_match[0]]
+                assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, "Barcode_MatchedTo_Barcode"] = assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, cols_to_match[0].replace("GeneCode","Barcode")]
+                quality_df = (
+                    pd.DataFrame(
+                        assigned_spot_df.groupby(parent_col).apply(
+                            lambda x: self.categorize(x, cols_to_match[1]),
+                            include_groups=False,
+                        ),
+                        columns=[self.category_col_index],
+                    )
+                    .reset_index()
+                    .merge(crispr_barcode_gene_df, on=parent_col)
+                    .merge(assigned_spot_df[[parent_col, "Barcode_MatchedTo_Barcode", "Barcode_MatchedTo_GeneCode"]], on=parent_col)
+                ).assign(Quality_Method=self.method)
+            else:
+                if library_structure[list(library_structure.keys())[0]]['n'] > library_structure[list(library_structure.keys())[1]]['n']:
+                    idx_to_use = 0
+                else:
+                    idx_to_use = 1
+                assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, "Barcode_MatchedTo_GeneCode"] = assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, cols_to_match[idx_to_use]]
+                assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, "Barcode_MatchedTo_Barcode"] = assigned_spot_df.loc[assigned_spot_df['GeneCallsMatch'] == True, cols_to_match[idx_to_use].replace("GeneCode","Barcode")]
+                quality_df = (pd.DataFrame(
+                                    assigned_spot_df.groupby(parent_col).apply(
+                                        lambda x: self.categorize(x, cols_to_match[idx_to_use]),
+                                        include_groups=False,
+                                    ),
+                                    columns=[self.category_col_index],
+                                )
+                                .reset_index()
+                                .merge(crispr_barcode_gene_df, on=parent_col)
+                                .merge(assigned_spot_df[[parent_col, "Barcode_MatchedTo_Barcode", "Barcode_MatchedTo_GeneCode"]], on=parent_col)
+                            ).assign(Quality_Method=self.method)
+
+
         else:
             barcode_group = assigned_spot_df.groupby(
                 [parent_col] + [gene_col, barcode_col]
@@ -203,6 +205,13 @@ def get_cell_quality_dict(method):
             3: "Acceptable",
             4: "Bad"
         },
+        "multiples_T7_permissive": {
+            1: "Perfect",
+            2: "Good",
+            3: "Imperfect",
+            4: "Bad",
+            5: "Unusable"
+        },
     }
     return cell_quality_dict[method]
 
@@ -217,6 +226,20 @@ def filter_to_top_BC(SBS_df, parent_compartment, SBS_score_col_mean):
 def simple_categorize(
     parent_cell, score_col, avg_col="mean", count_col="count", SBScycles=12
 ):
+    """Method: simple. Written for SBS methods that produce many SBS foci/cell.
+
+    1 - Perfect Cell
+      * This cell has a single or multiple of the same barcodes mapped, all with 100% score
+    2 - Great Cell
+      * This cell has multiple of the same barcodes mapped
+      * An average score less than 100%
+    3 - Imperfect Cell
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode also has the most number of barcodes
+    4 - Bad Cell
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode has fewer spots than any other barcode assigned to the cell
+    """
     if not isinstance(score_col, str):
         print(f"simple_categorize method incompatible with matching multiple barcodes")
         sys.exit(1)
@@ -268,6 +291,19 @@ def simple_categorize(
 
 
 def simple_T7_categorize(parent_cell, score_col, avg_col="mean", SBScycles=12):
+    """Method: simple_T7. Written for SBS methods that produce median of 1 SBS focus/cell.
+
+    1 - Perfect
+      * One barcode in the cell, with a score of 1
+    2 - Great
+      * One barcode in the cell, imperfect but off-by-one ((SBScycles - 1) / SBScycles) or better
+    3 - Imperfect_LowConfidence
+      * One barcode in the cell, worse than off-by-one
+    4 - Imperfect_Multiples
+      * Multiple barcodes, one is perfect and all the others are worse than off-by-one
+    5 - Bad
+      * All other cells with multiple barcodes
+    """
     if not isinstance(score_col, str):
         print(f"simple_T7_categorize method incompatible with matching multiple barcodes")
         sys.exit(1)
@@ -286,7 +322,7 @@ def simple_T7_categorize(parent_cell, score_col, avg_col="mean", SBScycles=12):
         if max_score == 1:
             score = 1
         # If the call/s in the cell have average score of off-by-one or better then Cell is "Great"
-        elif ham1score >= max_score < 1:
+        elif max_score >= ham1score:
             score = 2
         # If the call/s are on average worse than off-by-one then the Cell is "Imperfect_LowConfidence"
         else:
@@ -308,6 +344,18 @@ def simple_T7_categorize(parent_cell, score_col, avg_col="mean", SBScycles=12):
 def simple_plus_categorize(
     parent_cell, score_col, avg_col="mean", count_col="count", SBScycles=12
 ):
+    """Method: simple_plus. Like simple, but splits Imperfect by the top barcode's score.
+
+    1 - Perfect Cell (same as Simple)
+    2 - Great Cell (same as Simple)
+    3 - Imperfect High
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode has a 100% score and also has the most number of barcodes
+    4 - Imperfect Low
+      * This cell has many different barcodes mapped with various scores
+      * The top scoring barcode has <100% score and also has the most number of barcodes
+    5 - Bad Cell (same as Simple)
+    """
     if not isinstance(score_col, str):
         print(f"simple_plus_categorize method incompatible with matching multiple barcodes")
         sys.exit(1)
@@ -351,7 +399,14 @@ def simple_plus_categorize(
     return score
 
 def multiples_T7_categorize(parent_cell,gene_col1):
-    # Written for SBS methods that produce median of 1 SBS focus/cell AND have multiple barcodes (iBARs)
+    """Method: multiples_T7. Written for SBS methods that produce median of 1 SBS focus/cell
+    AND have multiple barcodes (iBARs). Uses the Spot_Category of "simple" spot quality.
+
+    1 - Perfect: all spots call the same gene and all are Perfect
+    2 - Good: all spots call the same gene; spots are Perfect or Good
+    3 - Acceptable: all spots call the same gene; spots are Perfect, Good or Acceptable
+    4 - Bad: spots call different genes, or any spot is worse than Acceptable (including Recombinant)
+    """
 
     # TODO this should be abstracted more
     if parent_cell[gene_col1].nunique() == 1:
@@ -366,4 +421,46 @@ def multiples_T7_categorize(parent_cell,gene_col1):
             score = 4
     else:
         score = 4
+    return score
+
+def multiples_T7_permissive_categorize(parent_cell,gene_col1):
+    """Written for SBS methods that produce median of 1 SBS focus/cell AND have multiple barcodes (iBARs)
+    Meant to be used with barcode calling method for dropping the short barcode as needed, which has quality levels
+    1: "Perfect" (both barcodes match and are perfect), 
+    2: "Good" (both barcodes match and are hamming-correctable),
+    3: "Acceptable" (both barcodes match, longest is hamming-correctable),
+    4: "Bad" (barcodes don't match, longest is hamming-correctable and shortest is not),
+    5: "Recombinant" (barcodes don't match, but both are hamming-correctable)),
+    6: "BadLongBar" (long barcode is not within hamming-correctable)
+    Logic:
+    - If all barcodes match and are Perfect: Perfect
+    - If all match and are Perfect/Good/Acceptable: Good
+    - If all match but some are Bad: Imperfect 
+    - If any Recombinant: Unusable
+    - If all match but are a bad long barcode: Unusable
+    - If at least one BadLongBar but it matches a Perfect/Good/Acceptable/Bad: Bad
+    - If not all match and any Recombinant: Unusable
+    - If all that are in Perfect, Good, Acceptable match (aka only non-matchers are Bad/BadLongBar): Bad
+    - Else, unusable   
+    """
+    if parent_cell[gene_col1].nunique() == 1:
+        if all(parent_cell['Spot_Category'] == "Perfect"):
+            score = 1
+        elif all(parent_cell['Spot_Category'].isin(["Perfect", "Good", "Acceptable"])):
+            score = 2
+        elif all(parent_cell['Spot_Category'].isin(["Perfect", "Good", "Acceptable", "Bad"])):
+            score = 3
+        elif len(parent_cell['Spot_Category']) == 1: # only one spot, and it's Recombinant or BadLongBar or we'd never get here
+            score = 5
+        elif any(parent_cell['Spot_Category'] =="Recombinant"):
+            score = 5
+        else:
+            score = 4 #You can have some BadLongBar if others are good and it's still close enough to match, as a treat
+    else:
+        if any(parent_cell['Spot_Category']=="Recombinant"):
+            score = 5
+        elif parent_cell.query('Spot_Category in ["Perfect", "Good", "Acceptable"]')[gene_col1].nunique() == 1:
+            score = 4
+        else:
+            score = 5
     return score

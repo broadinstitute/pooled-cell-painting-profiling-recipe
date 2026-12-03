@@ -49,8 +49,11 @@ def find_file_with_suffix(folder, suffix, exclude_suffix=None):
     If nothing matches, returns folder/suffix so downstream load errors name a sensible file.
     """
     matches = glob.glob(os.path.join(folder, f"*{suffix}"))
-    if exclude_suffix:
+    if exclude_suffix and type(exclude_suffix)==str:
         matches = [x for x in matches if not x.endswith(exclude_suffix)]
+    elif exclude_suffix and type(exclude_suffix)==list:
+        for to_exclude in exclude_suffix:
+            matches = [x for x in matches if not x.endswith(to_exclude)]
     if len(matches) > 1:
         raise ValueError(f"Multiple files match *{suffix} in {folder}: {sorted(matches)}")
     if matches:
@@ -87,3 +90,19 @@ def read_csvs_with_chunksize(filename, chunksize=10000, **kwargs):
             raise
     except:
         raise
+
+
+def copy_configs_to_logs(path_to_defaults_config, path_to_experiment_config):
+    """Copy the defaults and experiment configs in use into <root>/logs."""
+    import shutil
+    from datetime import datetime
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    defaults, _ = load_configs(path_to_defaults_config, path_to_experiment_config)
+    logfolder = os.path.join(defaults["directory_structure"]["root"], "logs")
+    os.makedirs(logfolder, exist_ok=True)
+    for path in (path_to_defaults_config, path_to_experiment_config):
+        stem, ext = os.path.splitext(os.path.basename(path))
+        shutil.copy(path, os.path.join(logfolder, f"{stem}_{timestamp}{ext}"))
+    return logfolder

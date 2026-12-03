@@ -28,15 +28,6 @@ from io_utils import (
 )
 from cell_quality_utils import get_cell_quality_dict, filter_to_top_BC
 
-# Configure logging
-logfolder = os.path.join(recipe_path, "logs")
-if not os.path.isdir(logfolder):
-    os.mkdir(logfolder)
-logging.basicConfig(
-    filename=os.path.join(logfolder, "2.merge-single-cells.log"),
-    level=logging.INFO,
-)
-
 
 def handle_excepthook(exc_type, exc_value, exc_traceback):
     logging.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
@@ -76,7 +67,7 @@ def fail_site(plate_well_site_folder, file, allowed_skip_counter, allowed_skips)
 
 
 def merge_single_cells(path_to_defaults_config, path_to_experiment_config):
-    printandlog("Starting 2.merge-single-cells.")
+    print("Starting 2.merge-single-cells.")
     defaults_config, experiment_config = load_configs(
         path_to_defaults_config, path_to_experiment_config
     )
@@ -106,6 +97,16 @@ def merge_single_cells(path_to_defaults_config, path_to_experiment_config):
     save_per_site_file = defaults_config["process"]["single_cell"]["save_per_site_file"]
     cell_quality_dict = get_cell_quality_dict(cell_quality_method)
     invalid_keep = [x for x in keep_cell_qualities if x not in cell_quality_dict.values()]
+
+    # Configure logging
+    logfolder = os.path.join(out_root, "logs")
+    if not os.path.isdir(logfolder):
+        os.mkdir(logfolder)
+    logging.basicConfig(
+        filename=os.path.join(logfolder, "2.merge-single-cells.log"),
+        level=logging.INFO,
+    )
+
     if invalid_keep:
         msg = (
             f"keep_cell_qualities {invalid_keep} are not categories of cell_quality_method "
