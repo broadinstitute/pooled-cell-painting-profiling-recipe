@@ -29,11 +29,12 @@ def printandlog(msg, type="info"):
         logging.info(msg)
 
 def rename_to_public_folder(root,filename,marimo_folder_loc):
-    name_without_root = filename[len(root):]
-    if name_without_root[0] == '/':
-        name_without_root = name_without_root[1:]
-    name_without_root = name_without_root.replace('/','_')
-    shutil.copy(filename,os.path.join(marimo_folder_loc,name_without_root))
+    if 'marimo' not in filename:
+        name_without_root = filename[len(root):]
+        if name_without_root[0] == '/':
+            name_without_root = name_without_root[1:]
+        name_without_root = name_without_root.replace('/','_')
+        shutil.copy(filename,os.path.join(marimo_folder_loc,name_without_root))
 
 def prep_marimo(path_to_defaults_config, path_to_experiment_config):
     print("Starting 8.prep-marimo")
